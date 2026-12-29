@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>항공물류 시장지표</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#edf1f7; --surface:#ffffff; --surface-2:#f4f7fb; --text:#101a2a;
+    --dim:#5b6b82; --border:#d7e0ec; --accent:#b97a0a; --on-accent:#ffffff;
+    --up:#d92d20; --down:#175cd3; --radius:14px;
+    --brent:#e8a020; --wti:#2f7fe0; --dubai:#0b8a5f;
+    --cnna:#d64541; --cnne:#2f7fe0; --nena:#0b8a5f;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0b1220; --surface:#121c2e; --surface-2:#0e1728; --text:#e8eef7;
+      --dim:#8fa3bf; --border:#22314a; --accent:#f5b544; --on-accent:#1a1206;
+      --up:#ff5a5a; --down:#4da3ff; --brent:#f5b544; --wti:#4da3ff; --dubai:#2fd598;
+      --cnna:#ff7a72; --cnne:#4da3ff; --nena:#2fd598;
+    }
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  .mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+  main{max-width:48rem;margin:0 auto;padding:20px 16px 40px}
+  @media(min-width:640px){main{padding:24px 24px 48px}}
+  .author{font-size:12px;font-weight:700;color:var(--accent);margin:0}
+  h1{font-size:26px;font-weight:800;letter-spacing:-.02em;margin:4px 0 0}
+  .asof{font-size:14px;color:var(--dim);margin:2px 0 0}
+  section{
+    background:var(--surface);border:1px solid var(--border);
+    border-radius:var(--radius);padding:16px;margin-top:16px;
+  }
+  @media(min-width:640px){section{padding:20px}}
+  .sec-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin-bottom:12px}
+  h2{font-size:16px;font-weight:700;letter-spacing:-.01em;margin:0}
+  .sub{font-size:12px;color:var(--dim)}
+  .cards{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:640px){.cards{grid-template-columns:repeat(3,1fr)} .price{font-size:30px}}
+  .card{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+  .card-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  .card-top .name{font-size:14px;font-weight:700}
+  .card-top .date{font-size:12px;color:var(--dim)}
+  .price{font-size:36px;font-weight:700;letter-spacing:-.02em;margin-top:4px;line-height:1.15}
+  .delta-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;font-size:14px;margin-top:4px}
+  .prev{font-size:12px;color:var(--dim)}
+  .up{color:var(--up)} .down{color:var(--down)}
+  ul.notes{margin:12px 0 0;padding-left:18px;font-size:14px;line-height:1.65}
+  ul.notes li::marker{color:var(--accent)}
+  .chart-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:16px 0 8px}
+  .chart-title{font-size:12px;font-weight:700;color:var(--dim)}
+  .chart-wrap{position:relative}
+  .chart-wrap svg{display:block;width:100%;height:auto}
+  .tip{
+    position:absolute;pointer-events:none;opacity:0;transition:opacity .12s;
+    background:var(--surface);border:1px solid var(--border);border-radius:10px;
+    padding:6px 10px;font-size:12px;white-space:nowrap;transform:translate(-50%,-110%);
+    box-shadow:0 4px 16px rgba(0,0,0,.14);z-index:2;
+  }
+  .legend{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:center;font-size:12px;margin-top:4px;color:var(--dim)}
+  .legend .sw{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+  .foot{font-size:12px;color:var(--dim);margin:8px 0 0;line-height:1.6}
+  .lane{
+    display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+    padding:10px 0;border-bottom:1px solid var(--border);
+  }
+  .lane:last-of-type{border-bottom:none}
+  .lane .route{font-weight:700}
+  .lane .idx{font-size:12px;color:var(--dim);margin-left:8px;font-weight:400}
+  .lane .right{display:flex;align-items:baseline;gap:8px;flex-shrink:0}
+  .lane .rate{font-size:20px;font-weight:700}
+  .lane .chg{font-size:14px}
+  .lane .chg .wk{font-size:12px;color:var(--dim);margin-left:3px}
+  @media(max-width:479px){
+    .lane{flex-wrap:wrap}
+    .lane .idx{display:block;margin-left:0;margin-top:1px}
+  }
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media(max-width:479px){.stats{gap:8px}}
+  .stat{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius);padding:12px}
+  .stat .label{font-size:12px;font-weight:700;color:var(--dim)}
+  .stat .value{font-size:24px;font-weight:700;margin-top:2px}
+  @media(max-width:479px){.stat .value{font-size:19px}}
+  .stat .note{font-size:12px;color:var(--dim);margin-top:2px}
+  .subhead{font-size:13px;font-weight:700;margin:18px 0 4px}
+  .subhead .sub{font-weight:400;margin-left:6px}
+  .chips{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+  @media(min-width:640px){.chips{grid-template-columns:repeat(3,1fr)}}
+  .chip{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+  .chip .label{font-size:12px;color:var(--dim)}
+  .chip .value{font-size:18px;font-weight:700;margin-top:1px}
+  .chip .note{font-size:12px;color:var(--dim);margin-top:1px}
+  ul.regions{list-style:none;margin:12px 0 0;padding:0}
+  ul.regions li{display:grid;grid-template-columns:7.5rem 1fr;gap:4px 12px;padding:8px 0;border-bottom:1px solid var(--border);font-size:14px;line-height:1.6}
+  ul.regions li:last-child{border-bottom:none}
+  ul.regions .region{font-weight:700}
+  @media(max-width:479px){ul.regions li{grid-template-columns:1fr;gap:1px}}
+  footer{font-size:12px;color:var(--dim);line-height:1.7;margin-top:16px;padding:0 2px}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="author">작성자: 해외항공Pricing 팀 유재연 책임 AI 파트너</p>
+    <h1>항공물류 시장지표</h1>
+    <p class="asof">2026년 12월 29일(화) 오전 기준 · 지표별 최신 발표 반영</p>
+    <p class="asof">발표 주기: 유가 평일 매일 · TAC Index·WorldACD 매주 월요일(TAC는 월요일 17:00 GMT = 한국 화요일 새벽 2시) · Freightos 매주 화요일 · Xeneta·IATA 월간</p>
+  </header>
+
+  <section aria-labelledby="oil-h">
+    <div class="sec-head">
+      <h2 id="oil-h">국제유가</h2>
+      <span class="sub">Brent·WTI 보도 정산가 · Dubai 현물 · USD/배럴</span>
+    </div>
+    <div class="cards">
+      <div class="card">
+        <div class="card-top"><span class="name">Brent</span><span class="date">12/28 보도 정산가</span></div>
+        <div class="price mono">$90.15</div>
+        <div class="delta-row">
+          <span class="mono down">▼ -0.65</span>
+          <span class="mono down">▼ -0.72%</span>
+          <span class="prev">전거래일(12/24) $90.80</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-top"><span class="name">WTI</span><span class="date">12/28 보도 정산가</span></div>
+        <div class="price mono">$79.89</div>
+        <div class="delta-row">
+          <span class="mono down">▼ -1.04</span>
+          <span class="mono down">▼ -1.29%</span>
+          <span class="prev">전거래일(12/24) $80.93</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-top"><span class="name">Dubai</span><span class="date">12/28 현물 보도 기준</span></div>
+        <div class="price mono">$83.15</div>
+        <div class="delta-row">
+          <span class="mono up">▲ +1.35</span>
+          <span class="mono up">▲ +1.65%</span>
+          <span class="prev">전거래일(12/24) $81.80</span>
+        </div>
+      </div>
+    </div>
+    <ul class="notes">
+      <li>12/28 정산 Brent $90.15(-0.72%)·WTI $79.89(-1.29%), 쿠바 공습 직후 상승분 반납</li>
+      <li>Dubai 현물 12/28 $83.15(+1.65%, 현물 보도 기준)</li>
+    </ul>
+
+    <div class="chart-head">
+      <span class="chart-title">2026년 큰 흐름 · 월평균 추이 (USD/배럴 · 1월~12/28)</span>
+    </div>
+    <div class="chart-wrap" id="chart-wrap">
+      <div class="tip mono" id="tip"></div>
+    </div>
+    <div class="legend">
+      <span><span class="sw" style="background:var(--brent)"></span>Brent</span>
+      <span><span class="sw" style="background:var(--wti)"></span>WTI</span>
+      <span><span class="sw" style="background:var(--dubai)"></span>Dubai</span>
+    </div>
+    <p class="foot">카드 수치는 Brent·WTI 12/28 보도 정산가, Dubai는 12/28 현물 보도 기준입니다. 그래프는 세 유종 모두 2026년 1~11월 월평균입니다(Brent·WTI 선물 연속물 종가, Dubai 현물 보도 기준 월평균). 마지막 12/28 점은 카드 수치로 월평균이 아닙니다.</p>
+  </section>
+
+  <section aria-labelledby="freight-h">
+    <div class="sec-head">
+      <h2 id="freight-h">항공화물 운임</h2>
+      <span class="sub">공개 확인 범위 · 12/29 오전 확인 시점 새 발표 없어 기존값 유지</span>
+    </div>
+
+    <div class="subhead">Freightos Air Index<span class="sub">2026-12-23 발표</span></div>
+    <div class="lane">
+      <div><span class="route">중국 → 북미</span></div>
+      <div class="right">
+        <span class="chg mono down">▼ -14%<span class="wk">주간</span></span>
+        <span class="rate mono">$8.30/kg</span>
+      </div>
+    </div>
+    <div class="lane">
+      <div><span class="route">중국 → 북유럽</span></div>
+      <div class="right">
+        <span class="chg mono down">▼ -7%<span class="wk">주간</span></span>
+        <span class="rate mono">$4.18/kg</span>
+      </div>
+    </div>
+    <div class="lane">
+      <div><span class="route">대서양 횡단</span></div>
+      <div class="right">
+        <span class="chg mono down">▼ -8%<span class="wk">주간</span></span>
+        <span class="rate mono">$3.69/kg</span>
+      </div>
+    </div>
+    <ul class="notes">
+      <li>전 노선 하락 전환, 성수기 종료 신호</li>
+      <li>동남아→북미 +13%로 $9.60/kg 상회, 동남아→북유럽 -5%로 $5.00/kg 하회</li>
+    </ul>
+
+    <div class="chart-head">
+      <span class="chart-title">2026년 큰 흐름 · Freightos 주간 운임 서베이 (USD/kg · 1/6~12/23 발표)</span>
+    </div>
+    <div class="chart-wrap" id="fx-wrap">
+      <div class="tip mono" id="fx-tip"></div>
+    </div>
+    <div class="legend">
+      <span><span class="sw" style="background:var(--cnna)"></span>중국 → 북미</span>
+      <span><span class="sw" style="background:var(--cnne)"></span>중국 → 북유럽</span>
+      <span><span class="sw" style="background:var(--nena)"></span>북유럽 → 북미 (대서양 횡단)</span>
+    </div>
+    <ul class="notes">
+      <li>중국→북미: 연초(1/6) $6.18 → 12/1 $10.75 연중 고점(2022년 5월 이후 최고) → 12/23 $8.30, 연초比 +34%</li>
+      <li>중국→북유럽: 3월 말 중동 사태로 $3.55(3/10)→$5.01(3/24) 급등, 12/1 $5.40 고점 후 12/23 $4.18</li>
+      <li>대서양 횡단: 연중 $2 안팎 횡보 후 4분기 급등, 12/15 $4.03 연중 고점 → 12/23 $3.69 (연초 $2.00比 +85%)</li>
+    </ul>
+    <p class="foot">Freightos Air Index 주간 발표치를 2026년 1월부터 격주 중심으로 서베이한 값입니다(발표일 기준, 월평균 아님). 각 점은 해당 발표일의 주간 운임이며, 점 사이는 직선으로 연결했습니다.</p>
+
+    <div class="subhead">TAC Index<span class="sub">2026-12-21 종료 주 · 주간 변동</span></div>
+    <div class="chips">
+      <div class="chip"><div class="label">BAI00 (글로벌)</div><div class="value mono down">-0.5%</div><div class="note">전년比 +23.2%</div></div>
+      <div class="chip"><div class="label">프랑크푸르트발 BAI20</div><div class="value mono down">-4.1%</div><div class="note">전년比 +35.3%</div></div>
+      <div class="chip"><div class="label">시카고발 BAI50</div><div class="value mono down">-6.4%</div><div class="note">전년比 +43.2%</div></div>
+      <div class="chip"><div class="label">런던 히스로발 BAI40</div><div class="value mono up">+4.7%</div><div class="note">전년比 +58.8%</div></div>
+      <div class="chip"><div class="label">홍콩발 BAI30</div><div class="value mono up">+3.4%</div><div class="note">전년比 +24.9%</div></div>
+      <div class="chip"><div class="label">상해발 BAI80</div><div class="value mono down">-3.1%</div><div class="note">전년比 +8.5%</div></div>
+    </div>
+
+    <div class="subhead">TAC Index 지역별 동향<span class="sub">2026-12-21 종료 주 · 주간 변동</span></div>
+    <ul class="regions">
+      <li><span class="region">글로벌</span><span>성수기 종료 국면으로 소폭 하락했으나 전년比 +23.2%로 직전 두 성수기 고점 상회</span></li>
+      <li><span class="region">홍콩·상해</span><span>홍콩·상해 BAI Spot은 주간 큰 폭 하락, 한국·인도는 혼조</span></li>
+      <li><span class="region">중국발</span><span>중국발 유럽·미국행 전반 하락 (전년比는 특히 태평양 횡단 강세 유지)</span></li>
+      <li><span class="region">방콕·하노이·인도</span><span>방콕·하노이·인도발 미국행 강세·유럽행 약세</span></li>
+      <li><span class="region">동아시아</span><span>일본·서울 등 동아시아발 대체로 하락, 대만발 유럽행 상승</span></li>
+      <li><span class="region">유럽</span><span>유럽발 대서양 횡단·중국·일본·인도·남아공행 상승, UAE·호주·브라질·멕시코행 하락</span></li>
+      <li><span class="region">북미</span><span>북미발 유럽(독일·영국 포함)·남미·중국·말레이시아행 상승, 한국행 소폭 하락</span></li>
+      <li><span class="region">멕시코</span><span>멕시코발 유럽행 소폭 하락</span></li>
+    </ul>
+
+    <div class="subhead">Xeneta<span class="sub">2026년 11월 · 전년동월比</span></div>
+    <div class="chips">
+      <div class="chip"><div class="label">글로벌 수요</div><div class="value mono up">+3%</div><div class="note">10월 +6%에서 둔화</div></div>
+      <div class="chip"><div class="label">글로벌 스폿 평균</div><div class="value mono">$3.50/kg</div><div class="note">전년比 +32% · 전월比 +8%</div></div>
+      <div class="chip"><div class="label">동적 적재율</div><div class="value mono">63%</div><div class="note">공급 전년比 보합</div></div>
+    </div>
+
+    <div class="subhead">WorldACD<span class="sub">W50 · 2026-12-07~12-13 · 12/21(월) 발표</span></div>
+    <div class="chips">
+      <div class="chip"><div class="label">평균 운임</div><div class="value mono">$3.50/kg</div><div class="note">주간 +1% · 전년比 +27%</div></div>
+      <div class="chip"><div class="label">스폿 운임</div><div class="value mono up">+2%</div><div class="note">주간 변동 · 계약 운임 보합</div></div>
+      <div class="chip"><div class="label">물동량 (과금중량)</div><div class="value mono down">-2%</div><div class="note">주간 변동 · 전년比 +2%</div></div>
+    </div>
+    <p class="foot">12/29 오전 확인 시점 새 발표가 확인되지 않아 위 운임 지표는 기존 발표값을 유지했습니다. 출처: Freightos (12/23 발표) · TAC Index (12/21 종료 주) · Xeneta (11월) · WorldACD (W50, 12/21 발표 · 다음 발표 2027-01-08 예정)</p>
+  </section>
+
+  <section aria-labelledby="iata-h">
+    <div class="sec-head">
+      <h2 id="iata-h">IATA 수요 · 공급</h2>
+      <span class="sub">2026년 10월 실적 · 제트유 모니터 12/18 종료 주간 · 2027 전망 (12/08 발표)</span>
+    </div>
+    <div class="subhead" style="margin-top:0">2026년 10월 실적<span class="sub">전년동월比</span></div>
+    <div class="stats">
+      <div class="stat">
+        <div class="label">수요 (CTK)</div>
+        <div class="value mono up">+4.6%</div>
+        <div class="note">국제 +5.7%</div>
+      </div>
+      <div class="stat">
+        <div class="label">공급 (ACTK)</div>
+        <div class="value mono up">+0.3%</div>
+        <div class="note">국제 +1.0%</div>
+      </div>
+      <div class="stat">
+        <div class="label">탑재율</div>
+        <div class="value mono">49.2%</div>
+        <div class="note">전년동월比 +2.0%p</div>
+      </div>
+    </div>
+    <ul class="notes">
+      <li>10월 수요(CTK +4.6%, 국제 +5.7%) 증가율이 공급을 상회, 탑재율 49.2%(+2.0%p)</li>
+    </ul>
+    <div class="subhead">제트유 모니터<span class="sub">12/18 종료 주간</span></div>
+    <div class="stats">
+      <div class="stat">
+        <div class="label">글로벌 제트유</div>
+        <div class="value mono">$124.24</div>
+        <div class="note">USD/배럴 · 12/18 종료 주간</div>
+      </div>
+      <div class="stat">
+        <div class="label">전주比</div>
+        <div class="value mono down">-5.1%</div>
+        <div class="note">주간 변동</div>
+      </div>
+      <div class="stat">
+        <div class="label">전월比</div>
+        <div class="value mono down">-22.6%</div>
+        <div class="note">월간 변동</div>
+      </div>
+    </div>
+    <div class="subhead">전망<span class="sub">2026-12-08 발표</span></div>
+    <div class="stats">
+      <div class="stat">
+        <div class="label">2026년 CTK</div>
+        <div class="value mono up">+5.3%</div>
+        <div class="note">전년比 전망</div>
+      </div>
+      <div class="stat">
+        <div class="label">2027년 CTK</div>
+        <div class="value mono up">+3.1%</div>
+        <div class="note">전년比 전망</div>
+      </div>
+      <div class="stat">
+        <div class="label">2027년 yield</div>
+        <div class="value mono down">-3%</div>
+        <div class="note">전년比 전망</div>
+      </div>
+    </div>
+    <p class="foot">출처: IATA (2026년 10월 실적 · 제트유 모니터 12/18 종료 주간 · 12/08 전망 발표)</p>
+  </section>
+
+  <footer>
+    <div>기준일: 2026년 12월 29일 오전 · 유가 Brent·WTI 12/28 보도 정산가·Dubai 12/28 현물 보도 기준(그래프 세 유종 모두 2026년 1~11월 월평균, Dubai 월평균은 현물 보도 기준, 마지막 12/28 점은 월평균 아님), 항공화물 운임은 12/29 오전 확인 시점 새 발표가 확인되지 않아 기존값 유지(Freightos 12/23 발표, 그래프는 2026년 1/6~12/23 주간 발표치 격주 중심 서베이), TAC Index 12/21 종료 주, Xeneta 11월, WorldACD W50(2026-12-07~12-13, 12/21 발표 · 다음 발표 2027-01-08 예정), IATA 2026년 10월 실적·제트유 모니터 12/18 종료 주간·12/08 전망</div>
+    <div>2026년 12월 29일 오전 기준으로 갱신했습니다. 유가는 12/28 정산 보도(Brent $90.15·WTI $79.89)와 Dubai 12/28 현물($83.15, 현물 보도 기준)을, IATA 제트유는 12/18 종료 주간($124.24)을 반영했고, 항공화물 운임과 IATA 수요·공급·전망은 새 발표가 확인되지 않아 기존값을 유지했습니다. 공개 확인 가능한 지표만 반영했습니다.</div>
+  </footer>
+</main>
+
+<script>
+// Brent·WTI: 선물 연속물 종가의 1~11월 월평균. Dubai: 현물 보도 기준
+// 1~11월 월평균. 마지막 12/28 점은 카드 수치(Brent·WTI 12/28 보도 정산가,
+// Dubai 12/28 현물 보도 기준)로 월평균이 아니다.
+var OIL = [
+  {"label":"1월","kind":"월평균","b":64.77,"w":60.26,"d":61.97},
+  {"label":"2월","kind":"월평균","b":69.41,"w":64.52,"d":68.40},
+  {"label":"3월","kind":"월평균","b":99.60,"w":91.00,"d":128.52},
+  {"label":"4월","kind":"월평균","b":102.46,"w":98.06,"d":105.70},
+  {"label":"5월","kind":"월평균","b":104.09,"w":98.51,"d":103.15},
+  {"label":"6월","kind":"월평균","b":84.62,"w":81.79,"d":79.45},
+  {"label":"7월","kind":"월평균","b":84.51,"w":79.22,"d":76.75},
+  {"label":"8월","kind":"월평균","b":88.08,"w":82.45,"d":88.75},
+  {"label":"9월","kind":"월평균","b":102.26,"w":95.69,"d":113.71},
+  {"label":"10월","kind":"월평균","b":108.34,"w":96.94,"d":110.73},
+  {"label":"11월","kind":"월평균","b":94.83,"w":86.61,"d":90.96},
+  {"label":"12/28","kind":"12/28 값 (월평균 아님)","b":90.15,"w":79.89,"d":83.15}
+];
+
+(function () {
+  var wrap = document.getElementById("chart-wrap");
+  var tip = document.getElementById("tip");
+  var W = 720, H = 260, PL = 46, PR = 14, PT = 12, PB = 28;
+  var data = OIL;
+  var vals = [];
+  data.forEach(function (p) {
+    [p.b, p.w, p.d].forEach(function (v) { if (v != null) vals.push(v); });
+  });
+  var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+  var pad = (hi - lo) * 0.08 || 1; lo -= pad; hi += pad;
+  var x = function (i) { return PL + (W - PL - PR) * i / (data.length - 1); };
+  var y = function (v) { return PT + (H - PT - PB) * (1 - (v - lo) / (hi - lo)); };
+  function fmt(v) { return "$" + v.toFixed(2); }
+  function path(key) {
+    var out = "", started = false;
+    data.forEach(function (p, i) {
+      if (p[key] == null) { started = false; return; }
+      out += (started ? "L" : "M") + x(i).toFixed(1) + " " + y(p[key]).toFixed(1);
+      started = true;
+    });
+    return out;
+  }
+  function dots(key, color) {
+    return data.map(function (p, i) {
+      if (p[key] == null) return "";
+      return '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(p[key]).toFixed(1) +
+             '" r="3" fill="' + color + '"/>';
+    }).join("");
+  }
+
+  var s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="2026년 Brent·WTI·Dubai 월평균 유가 추이 그래프">';
+  for (var g = 0; g <= 3; g++) {
+    var v = lo + (hi - lo) * g / 3, yy = y(v);
+    s += '<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + yy + '" y2="' + yy +
+         '" stroke="var(--border)" stroke-dasharray="3 3" stroke-width="1"/>';
+    s += '<text x="' + (PL - 6) + '" y="' + (yy + 4) + '" text-anchor="end" font-size="11" fill="var(--dim)">$' +
+         Math.round(v) + "</text>";
+  }
+  data.forEach(function (p, i) {
+    s += '<text x="' + x(i) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="11" fill="var(--dim)">' +
+         p.label + "</text>";
+  });
+  s += '<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + (H - PB) + '" y2="' + (H - PB) +
+       '" stroke="var(--border)" stroke-width="1"/>';
+  s += '<path d="' + path("b") + '" fill="none" stroke="var(--brent)" stroke-width="2.5" stroke-linejoin="round"/>';
+  s += '<path d="' + path("w") + '" fill="none" stroke="var(--wti)" stroke-width="2.5" stroke-linejoin="round"/>';
+  s += '<path d="' + path("d") + '" fill="none" stroke="var(--dubai)" stroke-width="2.5" stroke-linejoin="round"/>';
+  s += dots("b", "var(--brent)") + dots("w", "var(--wti)") + dots("d", "var(--dubai)");
+  s += '<line id="hover-line" y1="' + PT + '" y2="' + (H - PB) + '" stroke="var(--dim)" stroke-width="1" opacity="0"/>';
+  s += "</svg>";
+  wrap.insertAdjacentHTML("beforeend", s);
+
+  var svg = wrap.querySelector("svg");
+  var line = svg.querySelector("#hover-line");
+  function show(clientX) {
+    var rect = svg.getBoundingClientRect();
+    var px = (clientX - rect.left) / rect.width * W;
+    var idx = Math.round((px - PL) / (W - PL - PR) * (data.length - 1));
+    idx = Math.max(0, Math.min(data.length - 1, idx));
+    var p = data[idx], cx = x(idx);
+    line.setAttribute("x1", cx); line.setAttribute("x2", cx);
+    line.setAttribute("opacity", "0.5");
+    var html = "2026년 " + p.label + " " + p.kind + "<br>Brent " + fmt(p.b) +
+               "<br>WTI " + fmt(p.w);
+    if (p.d != null) {
+      html += "<br>Dubai " + fmt(p.d) + (p.dKind ? " (" + p.dKind + ")" : "");
+    }
+    tip.innerHTML = html;
+    tip.style.left = Math.max(12, Math.min(88, cx / W * 100)) + "%";
+    var top = Math.min(y(p.b), y(p.w), p.d != null ? y(p.d) : Infinity);
+    tip.style.top = (top / H * 100) + "%";
+    tip.style.opacity = "1";
+  }
+  function hide() { line.setAttribute("opacity", "0"); tip.style.opacity = "0"; }
+  svg.addEventListener("pointermove", function (e) { show(e.clientX); });
+  svg.addEventListener("pointerdown", function (e) { show(e.clientX); });
+  svg.addEventListener("pointerleave", hide);
+})();
+
+// Freightos Air Index 주간 발표치 서베이(2026-01-06~12-23, 격주 중심).
+// a=중국→북미, e=중국→북유럽, t=북유럽→북미(대서양 횡단), USD/kg. x=연중 일수.
+var FREIGHTOS = [
+  {"label":"1/6","x":6,"a":6.18,"e":3.44,"t":2.00},
+  {"label":"1/21","x":21,"a":5.46,"e":3.62,"t":2.15},
+  {"label":"2/3","x":34,"a":6.74,"e":3.44,"t":2.53},
+  {"label":"2/10","x":41,"a":7.32,"e":3.33,"t":2.56},
+  {"label":"3/10","x":69,"a":7.11,"e":3.55,"t":2.50},
+  {"label":"3/24","x":83,"a":7.28,"e":5.01,"t":2.43},
+  {"label":"4/7","x":97,"a":6.31,"e":4.69,"t":2.37},
+  {"label":"4/21","x":111,"a":6.41,"e":5.12,"t":2.32},
+  {"label":"5/5","x":125,"a":5.48,"e":5.30,"t":2.27},
+  {"label":"5/26","x":146,"a":6.16,"e":4.97,"t":2.12},
+  {"label":"6/9","x":160,"a":6.19,"e":4.48,"t":2.03},
+  {"label":"6/23","x":174,"a":7.23,"e":4.62,"t":2.02},
+  {"label":"6/30","x":181,"a":6.59,"e":4.55,"t":2.01},
+  {"label":"7/8","x":189,"a":6.56,"e":4.21,"t":1.98},
+  {"label":"7/21","x":202,"a":5.87,"e":4.25,"t":1.93},
+  {"label":"7/29","x":210,"a":5.76,"e":3.84,"t":1.93},
+  {"label":"8/11","x":223,"a":5.99,"e":4.11,"t":1.96},
+  {"label":"8/25","x":237,"a":6.46,"e":4.58,"t":2.00},
+  {"label":"9/22","x":265,"a":6.48,"e":4.30,"t":2.09},
+  {"label":"9/30","x":273,"a":6.79,"e":4.14,"t":2.11},
+  {"label":"10/6","x":279,"a":5.60,"e":3.83,"t":2.14},
+  {"label":"10/13","x":286,"a":5.77,"e":3.58,"t":2.18},
+  {"label":"10/28","x":301,"a":7.13,"e":4.35,"t":2.38},
+  {"label":"11/3","x":307,"a":7.76,"e":4.39,"t":2.66},
+  {"label":"11/17","x":321,"a":9.25,"e":5.05,"t":3.27},
+  {"label":"11/25","x":329,"a":8.40,"e":4.74,"t":3.56},
+  {"label":"12/1","x":335,"a":10.75,"e":5.40,"t":3.75},
+  {"label":"12/8","x":342,"a":10.33,"e":4.59,"t":3.88},
+  {"label":"12/15","x":349,"a":9.68,"e":4.48,"t":4.03},
+  {"label":"12/23","x":357,"a":8.30,"e":4.18,"t":3.69}
+];
+
+(function () {
+  var wrap = document.getElementById("fx-wrap");
+  var tip = document.getElementById("fx-tip");
+  var W = 720, H = 260, PL = 40, PR = 14, PT = 12, PB = 28;
+  var data = FREIGHTOS;
+  var vals = [];
+  data.forEach(function (p) { vals.push(p.a, p.e, p.t); });
+  var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+  var pad = (hi - lo) * 0.08 || 1; lo -= pad; hi += pad;
+  var x0 = data[0].x, x1 = data[data.length - 1].x;
+  var x = function (v) { return PL + (W - PL - PR) * (v - x0) / (x1 - x0); };
+  var y = function (v) { return PT + (H - PT - PB) * (1 - (v - lo) / (hi - lo)); };
+  function fmt(v) { return "$" + v.toFixed(2) + "/kg"; }
+  function path(key) {
+    return data.map(function (p, i) {
+      return (i ? "L" : "M") + x(p.x).toFixed(1) + " " + y(p[key]).toFixed(1);
+    }).join("");
+  }
+  function dots(key, color) {
+    return data.map(function (p) {
+      return '<circle cx="' + x(p.x).toFixed(1) + '" cy="' + y(p[key]).toFixed(1) +
+             '" r="2.6" fill="' + color + '"/>';
+    }).join("");
+  }
+
+  var s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="2026년 Freightos 중국 북미·중국 북유럽·대서양 횡단 주간 운임 추이 그래프">';
+  for (var g = 0; g <= 4; g++) {
+    var v = lo + (hi - lo) * g / 4, yy = y(v);
+    s += '<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + yy + '" y2="' + yy +
+         '" stroke="var(--border)" stroke-dasharray="3 3" stroke-width="1"/>';
+    s += '<text x="' + (PL - 6) + '" y="' + (yy + 4) + '" text-anchor="end" font-size="11" fill="var(--dim)">$' +
+         v.toFixed(0) + "</text>";
+  }
+  var months = [[1,"1월"],[32,"2월"],[60,"3월"],[91,"4월"],[121,"5월"],[152,"6월"],
+                [182,"7월"],[213,"8월"],[244,"9월"],[274,"10월"],[305,"11월"],[335,"12월"]];
+  months.forEach(function (m) {
+    s += '<text x="' + x(m[0]) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="11" fill="var(--dim)">' +
+         m[1] + "</text>";
+  });
+  s += '<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + (H - PB) + '" y2="' + (H - PB) +
+       '" stroke="var(--border)" stroke-width="1"/>';
+  s += '<path d="' + path("a") + '" fill="none" stroke="var(--cnna)" stroke-width="2.5" stroke-linejoin="round"/>';
+  s += '<path d="' + path("e") + '" fill="none" stroke="var(--cnne)" stroke-width="2.5" stroke-linejoin="round"/>';
+  s += '<path d="' + path("t") + '" fill="none" stroke="var(--nena)" stroke-width="2.5" stroke-linejoin="round"/>';
+  s += dots("a", "var(--cnna)") + dots("e", "var(--cnne)") + dots("t", "var(--nena)");
+  s += '<line id="fx-hover-line" y1="' + PT + '" y2="' + (H - PB) + '" stroke="var(--dim)" stroke-width="1" opacity="0"/>';
+  s += "</svg>";
+  wrap.insertAdjacentHTML("beforeend", s);
+
+  var svg = wrap.querySelector("svg");
+  var line = svg.querySelector("#fx-hover-line");
+  function show(clientX) {
+    var rect = svg.getBoundingClientRect();
+    var px = (clientX - rect.left) / rect.width * W;
+    var xv = x0 + (px - PL) / (W - PL - PR) * (x1 - x0);
+    var best = data[0];
+    data.forEach(function (p) {
+      if (Math.abs(p.x - xv) < Math.abs(best.x - xv)) best = p;
+    });
+    var cx = x(best.x);
+    line.setAttribute("x1", cx); line.setAttribute("x2", cx);
+    line.setAttribute("opacity", "0.5");
+    tip.innerHTML = "2026년 " + best.label + " 발표<br>중국→북미 " + fmt(best.a) +
+                    "<br>중국→북유럽 " + fmt(best.e) +
+                    "<br>북유럽→북미 " + fmt(best.t);
+    tip.style.left = Math.max(14, Math.min(86, cx / W * 100)) + "%";
+    tip.style.top = (Math.min(y(best.a), y(best.e), y(best.t)) / H * 100) + "%";
+    tip.style.opacity = "1";
+  }
+  function hide() { line.setAttribute("opacity", "0"); tip.style.opacity = "0"; }
+  svg.addEventListener("pointermove", function (e) { show(e.clientX); });
+  svg.addEventListener("pointerdown", function (e) { show(e.clientX); });
+  svg.addEventListener("pointerleave", hide);
+})();
+</script>
+<a href="index.html" style="position:fixed;top:12px;right:12px;z-index:9999;background:#ffbe4a;color:#0b1f3a;padding:10px 14px;border-radius:999px;font-weight:bold;text-decoration:none;font-family:sans-serif">항공물류 글로벌 뉴스 지도 보기</a></body>
+</html>
